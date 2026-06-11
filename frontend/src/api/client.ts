@@ -8,7 +8,14 @@ import type {
   LigaInput,
 } from "../types";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// Base del backend:
+// - Si se define VITE_API_URL (p. ej. el build de Docker la setea), se usa esa.
+// - En `npm run dev` (sin definirla) apunta al backend local en :8000.
+// - En el build de producción (Vercel) queda vacía => llamadas same-origin a
+//   `/api/...`, que Vercel enruta a la función serverless del backend.
+const API_BASE =
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.DEV ? "http://localhost:8000" : "");
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

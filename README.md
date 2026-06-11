@@ -65,13 +65,51 @@ volumen `backend-data`; volvé a levantar con `docker compose up` y siguen ahí)
 
 ---
 
+## ▲ Deploy en Vercel (un click)
+
+El proyecto ya está configurado para desplegarse **entero en Vercel** (frontend
+estático + backend FastAPI como función serverless, en el mismo dominio). Toda la
+config vive en [`vercel.json`](vercel.json), así que **no hay que tocar settings**.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/tomasferro-dev/tpi-gestion)
+
+**Pasos (desde el repo ya subido a GitHub):**
+
+1. Entrá a **[vercel.com/new](https://vercel.com/new)** e importá el repo `tpi-gestion`.
+2. **No cambies** Root Directory ni Build/Output: ya los define `vercel.json`.
+3. Click en **Deploy**. Listo: en ~1 min tenés la URL pública.
+
+No hace falta configurar variables de entorno: en producción el frontend llama al
+backend de forma *same-origin* (`/api/...`), que Vercel enruta a la función Python.
+
+> ℹ️ **Sobre la persistencia en Vercel:** las funciones serverless tienen filesystem
+> efímero, por lo que la base SQLite se reinicia (volviendo al *seed*) en los *cold
+> starts* y en cada *redeploy*. Dentro de una misma sesión de uso, crear equipos,
+> asignarlos a ligas y buscar funciona normalmente. Para una persistencia 100%
+> durable, el backend puede moverse a Render/Railway (Docker) seteando `VITE_API_URL`
+> en Vercel hacia esa URL — el código ya lo soporta.
+
+Alternativa por **CLI**:
+
+```bash
+npm i -g vercel
+vercel          # primer deploy (preview)
+vercel --prod   # deploy a producción
+```
+
+---
+
 ## 🗂️ Estructura del proyecto
 
 ```
 tpi/
 ├── docker-compose.yml      # un comando levanta front + back
+├── vercel.json             # config de deploy en Vercel (front + función API)
 ├── README.md
 ├── INFORME.md              # bitácora técnica (uso de IA, lecciones, prompts)
+├── api/
+│   ├── index.py            # entry serverless de Vercel (reusa la app FastAPI)
+│   └── requirements.txt
 ├── backend/                # FastAPI + SQLModel + SQLite
 │   ├── app/
 │   │   ├── main.py         # app, CORS, routers, seed al iniciar
