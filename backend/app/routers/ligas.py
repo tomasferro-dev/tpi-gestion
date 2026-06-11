@@ -92,5 +92,8 @@ def delete_liga(liga_id: int, session: Session = Depends(get_session)):
     for club in _clubs_de_liga(session, liga_id):
         club.liga_id = None
         session.add(club)
+    # Aseguramos que los UPDATE (liga_id = NULL) se apliquen antes del DELETE,
+    # para no violar la FK en Postgres (que la valida estrictamente).
+    session.flush()
     session.delete(liga)
     session.commit()

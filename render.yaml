@@ -1,5 +1,9 @@
-# Blueprint de Render para el backend (FastAPI + SQLite, vía Docker).
+# Blueprint de Render: crea la base Postgres + el backend (Docker) y los cablea.
 # Deploy: https://dashboard.render.com/blueprints -> New Blueprint Instance -> este repo.
+databases:
+  - name: tpi-gestion-db
+    plan: free
+
 services:
   - type: web
     name: tpi-gestion-backend
@@ -9,3 +13,9 @@ services:
     plan: free
     healthCheckPath: /api/health
     autoDeploy: true
+    envVars:
+      # Render inyecta la connection string del Postgres de arriba.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tpi-gestion-db
+          property: connectionString

@@ -36,7 +36,7 @@ sin recargar la página.
 |------------|----------------------------------------------|
 | Frontend   | Vite + React + TypeScript + React Router     |
 | Backend    | FastAPI + SQLModel (Python 3.12)             |
-| Base de datos | SQLite (volumen Docker persistente)       |
+| Base de datos | SQLite en local/Docker · PostgreSQL en producción |
 | Infra      | Docker + Docker Compose, nginx (static SPA)  |
 | IA         | Claude Code (Claude Opus 4.8)                |
 
@@ -67,15 +67,19 @@ volumen `backend-data`; volvé a levantar con `docker compose up` y siguen ahí)
 
 ## ☁️ Deploy online (Vercel + Render)
 
-El demo público usa dos servicios gratuitos: **frontend en Vercel** y **backend en
-Render** (corriendo el `Dockerfile`, con SQLite). El orden importa: primero el
+El demo público usa servicios gratuitos: **frontend en Vercel** y **backend +
+PostgreSQL en Render** (el backend corre el `Dockerfile` y guarda los datos en una
+Postgres administrada → **persistencia durable**). El orden importa: primero el
 backend (para tener su URL) y después el frontend.
 
-### 1) Backend en Render
+### 1) Backend + base de datos en Render
 
-1. Entrá a **[dashboard.render.com → Blueprints → New Blueprint Instance](https://dashboard.render.com/blueprints)** e importá este repo. Render lee [`render.yaml`](render.yaml) y crea el servicio `tpi-gestion-backend` (Docker, plan free).
-2. Cuando termine, copiá la URL pública (ej: `https://tpi-gestion-backend.onrender.com`).
+1. Entrá a **[dashboard.render.com → Blueprints → New Blueprint Instance](https://dashboard.render.com/blueprints)** e importá este repo. Render lee [`render.yaml`](render.yaml) y crea **dos recursos**: la base `tpi-gestion-db` (PostgreSQL free) y el servicio `tpi-gestion-backend` (Docker, free), con la `DATABASE_URL` ya cableada entre ambos.
+2. Dale **Apply**. Cuando termine, copiá la URL pública del backend (ej: `https://tpi-gestion-backend.onrender.com`).
 3. Verificá: `https://TU-BACKEND.onrender.com/api/health` → `{"status":"ok"}`.
+
+> El backend usa **Postgres** si existe `DATABASE_URL` (producción) y cae a **SQLite**
+> si no (local/Docker/tests), así el `docker compose up` sigue sin necesitar Postgres.
 
 ### 2) Frontend en Vercel
 
@@ -88,11 +92,12 @@ backend (para tener su URL) y después el frontend.
 El frontend de Vercel llamará al backend de Render vía `VITE_API_URL`. El backend ya
 tiene CORS abierto, así que funciona cross-origin sin configuración extra.
 
-> ℹ️ **Persistencia:** en el plan free de Render la SQLite persiste mientras la
-> instancia está activa (toda una sesión de prueba anda perfecto), pero se reinicia
-> al *seed* en cada *redeploy* o tras el *spin-down* por inactividad. El primer
-> request después de inactividad puede tardar ~50 s (cold start del free tier).
-> Para persistencia 100% durable se puede migrar a Postgres (Render/Neon free).
+> ℹ️ **Persistencia:** los datos viven en la PostgreSQL de Render, así que **persisten
+> de verdad** entre redeploys y reinicios (el *seed* sólo corre la primera vez, cuando
+> la base está vacía). Nota del *free tier*: el servicio web se duerme por inactividad,
+> así que el primer request tras un rato puede tardar ~50 s (cold start). La Postgres
+> free de Render tiene un límite de ~30 días; para algo permanente, una Postgres free
+> de Neon/Supabase no expira (mismo `DATABASE_URL`).
 
 ---
 
