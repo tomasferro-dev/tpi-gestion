@@ -1,0 +1,26 @@
+services:
+  backend:
+    build: ./backend
+    container_name: tpi-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persistencia real: la DB SQLite sobrevive a `docker compose down/up`.
+      - backend-data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # El navegador (host) llega al backend por el puerto publicado.
+        VITE_API_URL: http://localhost:8000
+    container_name: tpi-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  backend-data:

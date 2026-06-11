@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/format.ts","./src/main.tsx","./src/types.ts","./src/vite-env.d.ts","./src/api/client.ts","./src/components/clubform.tsx","./src/components/ligaform.tsx","./src/pages/equipospage.tsx","./src/pages/equiposporligapage.tsx","./src/pages/ligadetailpage.tsx","./src/pages/ligaspage.tsx"],"version":"5.9.3"}
