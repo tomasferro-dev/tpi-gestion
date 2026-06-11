@@ -65,37 +65,34 @@ volumen `backend-data`; volvé a levantar con `docker compose up` y siguen ahí)
 
 ---
 
-## ▲ Deploy en Vercel (un click)
+## ☁️ Deploy online (Vercel + Render)
 
-El proyecto ya está configurado para desplegarse **entero en Vercel** (frontend
-estático + backend FastAPI como función serverless, en el mismo dominio). Toda la
-config vive en [`vercel.json`](vercel.json), así que **no hay que tocar settings**.
+El demo público usa dos servicios gratuitos: **frontend en Vercel** y **backend en
+Render** (corriendo el `Dockerfile`, con SQLite). El orden importa: primero el
+backend (para tener su URL) y después el frontend.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/tomasferro-dev/tpi-gestion)
+### 1) Backend en Render
 
-**Pasos (desde el repo ya subido a GitHub):**
+1. Entrá a **[dashboard.render.com → Blueprints → New Blueprint Instance](https://dashboard.render.com/blueprints)** e importá este repo. Render lee [`render.yaml`](render.yaml) y crea el servicio `tpi-gestion-backend` (Docker, plan free).
+2. Cuando termine, copiá la URL pública (ej: `https://tpi-gestion-backend.onrender.com`).
+3. Verificá: `https://TU-BACKEND.onrender.com/api/health` → `{"status":"ok"}`.
+
+### 2) Frontend en Vercel
 
 1. Entrá a **[vercel.com/new](https://vercel.com/new)** e importá el repo `tpi-gestion`.
-2. **No cambies** Root Directory ni Build/Output: ya los define `vercel.json`.
-3. Click en **Deploy**. Listo: en ~1 min tenés la URL pública.
+2. En **Root Directory** elegí **`frontend`** (así Vercel lo trata como una sola app Vite; se desactiva la detección de múltiples servicios).
+3. En **Environment Variables**, agregá:
+   `VITE_API_URL` = la URL del backend de Render (paso 1, sin barra final).
+4. Click en **Deploy**.
 
-No hace falta configurar variables de entorno: en producción el frontend llama al
-backend de forma *same-origin* (`/api/...`), que Vercel enruta a la función Python.
+El frontend de Vercel llamará al backend de Render vía `VITE_API_URL`. El backend ya
+tiene CORS abierto, así que funciona cross-origin sin configuración extra.
 
-> ℹ️ **Sobre la persistencia en Vercel:** las funciones serverless tienen filesystem
-> efímero, por lo que la base SQLite se reinicia (volviendo al *seed*) en los *cold
-> starts* y en cada *redeploy*. Dentro de una misma sesión de uso, crear equipos,
-> asignarlos a ligas y buscar funciona normalmente. Para una persistencia 100%
-> durable, el backend puede moverse a Render/Railway (Docker) seteando `VITE_API_URL`
-> en Vercel hacia esa URL — el código ya lo soporta.
-
-Alternativa por **CLI**:
-
-```bash
-npm i -g vercel
-vercel          # primer deploy (preview)
-vercel --prod   # deploy a producción
-```
+> ℹ️ **Persistencia:** en el plan free de Render la SQLite persiste mientras la
+> instancia está activa (toda una sesión de prueba anda perfecto), pero se reinicia
+> al *seed* en cada *redeploy* o tras el *spin-down* por inactividad. El primer
+> request después de inactividad puede tardar ~50 s (cold start del free tier).
+> Para persistencia 100% durable se puede migrar a Postgres (Render/Neon free).
 
 ---
 
@@ -104,12 +101,9 @@ vercel --prod   # deploy a producción
 ```
 tpi/
 ├── docker-compose.yml      # un comando levanta front + back
-├── vercel.json             # config de deploy en Vercel (front + función API)
+├── render.yaml             # blueprint del backend en Render (Docker)
 ├── README.md
 ├── INFORME.md              # bitácora técnica (uso de IA, lecciones, prompts)
-├── api/
-│   ├── index.py            # entry serverless de Vercel (reusa la app FastAPI)
-│   └── requirements.txt
 ├── backend/                # FastAPI + SQLModel + SQLite
 │   ├── app/
 │   │   ├── main.py         # app, CORS, routers, seed al iniciar
@@ -125,6 +119,7 @@ tpi/
     │   ├── api/client.ts   # cliente HTTP (VITE_API_URL)
     │   ├── pages/          # Equipos, Ligas, Detalle, Equipos por liga
     │   └── components/     # ClubForm, LigaForm
+    ├── vercel.json         # rewrite SPA para el deploy en Vercel
     ├── nginx.conf
     └── Dockerfile
 ```

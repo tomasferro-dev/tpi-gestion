@@ -1,0 +1,11 @@
+# Blueprint de Render para el backend (FastAPI + SQLite, vía Docker).
+# Deploy: https://dashboard.render.com/blueprints -> New Blueprint Instance -> este repo.
+services:
+  - type: web
+    name: tpi-gestion-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true

@@ -4,15 +4,12 @@ from pathlib import Path
 
 from sqlmodel import Session, SQLModel, create_engine
 
-# Dónde vive la DB:
-# - Local / Docker: backend/data/app.db (en Docker es un volumen montado, así
-#   los datos persisten entre `docker compose down/up`).
-# - Vercel (serverless): el filesystem es de sólo lectura salvo /tmp, así que
-#   la DB va a /tmp (efímera: se reinicia con el seed en cada cold start).
-_default_dir = "/tmp" if os.environ.get("VERCEL") else str(
-    Path(__file__).resolve().parent.parent / "data"
+# La DB vive en backend/data/app.db. En Docker ese directorio es un volumen
+# montado, así los datos persisten entre `docker compose down/up`. Se puede
+# redirigir con la env var DATA_DIR si el entorno de hosting lo necesita.
+DATA_DIR = Path(
+    os.environ.get("DATA_DIR", str(Path(__file__).resolve().parent.parent / "data"))
 )
-DATA_DIR = Path(os.environ.get("DATA_DIR", _default_dir))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = f"sqlite:///{DATA_DIR / 'app.db'}"
 
