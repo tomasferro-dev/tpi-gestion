@@ -6,6 +6,11 @@ y asociá clubes a ellas. Cada liga calcula **automáticamente** su calidad, pre
 gastos y cantidad de clubes a partir de los equipos afiliados — todo en tiempo real,
 sin recargar la página.
 
+### 🔗 Demo en vivo: **https://tpi-gestion-kdju.vercel.app/**
+
+> ⏳ El backend corre en el plan free de Render y se duerme por inactividad, así que la
+> **primera carga puede tardar ~50 s** mientras despierta. Después va fluido.
+
 > TP Integrador — *Desarrollo Ágil Asistido por IA*. Construido en equipo con
 > **Claude Code (Claude Opus 4.8)**. Ver la bitácora completa en [`INFORME.md`](INFORME.md).
 

@@ -70,7 +70,57 @@ validación de calidad fuera de rango).
 
 ---
 
-## 4. 🏆 Informe de herramientas
+## 4. 🚧 El periplo del deploy (lo más difícil)
+
+El deploy fue, lejos, la parte más desafiante del TP. Lo que parecía un "subir a Vercel
+y listo" terminó siendo una cadena de obstáculos. Resumen honesto de lo que pasó y cómo
+lo resolvimos:
+
+1. **El build del frontend no compilaba (TS6310).** El `tsconfig.node.json` tenía
+   `noEmit` en un proyecto `composite`, algo que TypeScript no permite. Se detectó al
+   correr `npm run build` y se alineó con la plantilla oficial de Vite.
+
+2. **"Todo en Vercel" chocó contra SQLite.** El primer plan era el frontend + el backend
+   FastAPI como **función serverless** en Vercel. El problema: las funciones serverless
+   tienen filesystem efímero (solo `/tmp`, por instancia), así que la base SQLite se
+   reiniciaba constantemente. Adiós persistencia.
+
+3. **Vercel ahora autodetecta el monorepo como "múltiples servicios".** Al importar el
+   repo, Vercel detectó `frontend/` y `backend/` como dos servicios y **exigía su formato
+   experimental `experimentalServices`**, dejando el botón *Deploy* deshabilitado. La
+   config serverless que habíamos preparado ya no alcanzaba.
+
+4. **Pivot a un esquema dividido: Vercel (front) + Render (back).** Separamos las
+   responsabilidades. Esto obligó a varios ajustes: que el `Dockerfile` del backend
+   escuchara en el puerto que **Render inyecta (`$PORT`)**, un `frontend/vercel.json` con
+   *rewrite* SPA para el ruteo de React Router, configurar `VITE_API_URL` en Vercel
+   apuntando a la URL de Render, y dejar el CORS abierto para el cross-origin.
+
+5. **SQLite en Render free tampoco persistía.** El filesystem del plan free de Render se
+   reinicia en cada *redeploy* y tras el *spin-down* por inactividad. Para persistencia
+   **real** migramos a **PostgreSQL**: el backend usa Postgres si existe `DATABASE_URL`
+   (producción) y cae a SQLite en local/Docker/tests. El `render.yaml` crea la base
+   Postgres y le cablea la `DATABASE_URL` al backend automáticamente.
+
+6. **Postgres es más estricto que SQLite con las claves foráneas.** Al borrar una liga
+   hay que desasignar antes sus clubes; SQLite lo dejaba pasar, pero Postgres valida la FK
+   al instante. Se agregó un `flush()` para garantizar que los `UPDATE` ocurran antes del
+   `DELETE`.
+
+**Lecciones del deploy:**
+- Ningún proveedor *free* te da persistencia durable con SQLite. La combinación que
+  funcionó fue: **front estático** en un lado y **backend con base administrada (Postgres)**
+  en otro.
+- Conviene **probar el build y el deploy temprano**, no al final: cada plataforma tiene
+  sus reglas (puertos, filesystem, detección de servicios) y descubrirlas a último momento
+  cuesta caro.
+- La IA fue clave para diagnosticar rápido cada error (TS6310, `$PORT`, normalización del
+  driver de Postgres, FK), pero **la estrategia de arquitectura del deploy** —pivotar a
+  Render, migrar a Postgres— fueron decisiones que hubo que tomar y dirigir.
+
+---
+
+## 5. 🏆 Informe de herramientas
 
 ### ¿Qué prompt funcionó mejor?
 
@@ -86,6 +136,10 @@ piezas consistentes entre sí, en lugar de fragmentos que después no encajaban.
   (`noEmit` en un referenced project) → se detectó al correr el build y se corrigió.
 - Por defecto tiende a sobre-construir; hubo que acotarla explícitamente a "hacerlo bien
   sencillo" para no terminar con dependencias o capas innecesarias.
+- En el **deploy**, el primer enfoque (todo *serverless* en Vercel) no anticipó dos cosas:
+  que Vercel hoy autodetecta el monorepo como *multi-servicio* y bloquea ese flujo, ni que
+  SQLite no persiste en *serverless*. Hubo que rever la estrategia sobre la marcha
+  (ver la sección 4) hasta llegar a Vercel + Render + Postgres.
 
 **Conclusión:** la IA es un excelente *pair programmer* para acelerar y para no perder
 tiempo en repetir patrones, pero el criterio de diseño, la validación (tests y builds) y
